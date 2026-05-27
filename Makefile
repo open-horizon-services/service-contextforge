@@ -82,12 +82,12 @@ browse:
 
 add-secrets:
 	@echo "Adding secrets to Open Horizon vault..."
-	hzn secretsmanager secret add --secretKey="$(JWT_SECRET_KEY)" \
-	  -o $(HZN_ORG_ID) $(SERVICE_NAME)_jwt_secret_key
-	hzn secretsmanager secret add --secretKey="$(AUTH_ENCRYPTION_SECRET)" \
-	  -o $(HZN_ORG_ID) $(SERVICE_NAME)_auth_encryption_secret
-	hzn secretsmanager secret add --secretKey="$(BASIC_AUTH_PASSWORD)" \
-	  -o $(HZN_ORG_ID) $(SERVICE_NAME)_basic_auth_password
+	hzn secretsmanager secret add --secretKey=$(SERVICE_NAME)_jwt_secret_key \
+	  -d "$(JWT_SECRET_KEY)" -o $(HZN_ORG_ID) $(SERVICE_NAME)_jwt_secret_key
+	hzn secretsmanager secret add --secretKey=$(SERVICE_NAME)_auth_encryption_secret \
+	  -d "$(AUTH_ENCRYPTION_SECRET)" -o $(HZN_ORG_ID) $(SERVICE_NAME)_auth_encryption_secret
+	hzn secretsmanager secret add --secretKey=$(SERVICE_NAME)_basic_auth_password \
+	  -d "$(BASIC_AUTH_PASSWORD)" -o $(HZN_ORG_ID) $(SERVICE_NAME)_basic_auth_password
 	@echo "Secrets registered."
 
 remove-secrets:
