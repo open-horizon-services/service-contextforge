@@ -133,7 +133,7 @@ publish-service:
 	 DOCKER_IMAGE_BASE=$(DOCKER_IMAGE_BASE) \
 	 DOCKER_IMAGE_VERSION=$(DOCKER_IMAGE_VERSION) \
 	 DOCKER_VOLUME_NAME=$(DOCKER_VOLUME_NAME) \
-	 hzn exchange service publish -f service.definition.json --pull-image
+	 hzn exchange service publish -f service.definition.json
 
 publish-policy:
 	@SERVICE_NAME=$(SERVICE_NAME) \
