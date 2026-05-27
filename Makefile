@@ -82,18 +82,18 @@ browse:
 
 add-secrets:
 	@echo "Adding secrets to Open Horizon vault..."
-	hzn secretsmanager secret add --secretName $(SERVICE_NAME)_jwt_secret_key \
-	  -o $(HZN_ORG_ID) --secretDetail "$(JWT_SECRET_KEY)"
-	hzn secretsmanager secret add --secretName $(SERVICE_NAME)_auth_encryption_secret \
-	  -o $(HZN_ORG_ID) --secretDetail "$(AUTH_ENCRYPTION_SECRET)"
-	hzn secretsmanager secret add --secretName $(SERVICE_NAME)_basic_auth_password \
-	  -o $(HZN_ORG_ID) --secretDetail "$(BASIC_AUTH_PASSWORD)"
+	hzn secretsmanager secret add --secretKey="$(JWT_SECRET_KEY)" \
+	  -o $(HZN_ORG_ID) $(SERVICE_NAME)_jwt_secret_key
+	hzn secretsmanager secret add --secretKey="$(AUTH_ENCRYPTION_SECRET)" \
+	  -o $(HZN_ORG_ID) $(SERVICE_NAME)_auth_encryption_secret
+	hzn secretsmanager secret add --secretKey="$(BASIC_AUTH_PASSWORD)" \
+	  -o $(HZN_ORG_ID) $(SERVICE_NAME)_basic_auth_password
 	@echo "Secrets registered."
 
 remove-secrets:
-	-hzn secretsmanager secret remove --secretName $(SERVICE_NAME)_jwt_secret_key -o $(HZN_ORG_ID)
-	-hzn secretsmanager secret remove --secretName $(SERVICE_NAME)_auth_encryption_secret -o $(HZN_ORG_ID)
-	-hzn secretsmanager secret remove --secretName $(SERVICE_NAME)_basic_auth_password -o $(HZN_ORG_ID)
+	-hzn secretsmanager secret remove -o $(HZN_ORG_ID) $(SERVICE_NAME)_jwt_secret_key
+	-hzn secretsmanager secret remove -o $(HZN_ORG_ID) $(SERVICE_NAME)_auth_encryption_secret
+	-hzn secretsmanager secret remove -o $(HZN_ORG_ID) $(SERVICE_NAME)_basic_auth_password
 
 ##############################################################################
 # Open Horizon — publish & deploy
