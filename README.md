@@ -55,7 +55,17 @@ make clean
 source ../oh-credentials/mycreds.env
 ```
 
-### 2. Set secrets (do not put these in Makefiles or env files committed to git)
+### 2. Authenticate with the container registry
+
+If you haven't already, authenticate with GitHub Container Registry:
+
+```bash
+docker login ghcr.io
+```
+
+You'll need a GitHub personal access token with `read:packages` permission.
+
+### 3. Set secrets (do not put these in Makefiles or env files committed to git)
 
 ```bash
 make add-secrets \
@@ -64,7 +74,7 @@ make add-secrets \
   BASIC_AUTH_PASSWORD="YourStrongPassword"
 ```
 
-### 3. Publish the service and deployment policy
+### 4. Publish the service and deployment policy
 
 ```bash
 make publish
