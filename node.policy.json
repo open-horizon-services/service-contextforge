@@ -1,0 +1,17 @@
+{
+    "properties": [
+		{
+			"name": "openhorizon.allowPrivileged",
+			"value": false
+		},
+		{
+			"name": "service_type",
+			"value": "mcp_server"
+		},
+		{
+			"name": "protocol",
+			"value": "model_context_protocol"
+		}
+],
+  "constraints": []
+}
