@@ -146,6 +146,8 @@ The following variables can be set in the environment or overridden in `deployme
 | `make publish-service` | Publish service definition to the exchange |
 | `make publish-policy` | Publish deployment policy to the exchange |
 | `make publish` | Full publish: service + secrets + policy |
+| `make publish-only` | Alias for `publish-service`, for the `exchangePublish.sh` "bring your own blessed samples" workflow |
+| `make publish-deployment-policy` | Alias for `publish-policy`, for the `exchangePublish.sh` "bring your own blessed samples" workflow |
 | `make agent-run` | Register this node with node.policy.json |
 | `make agent-stop` | Unregister this node |
 | `make deploy-check` | Validate deployment policy against node policy |

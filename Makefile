@@ -24,6 +24,7 @@ PORT ?= 4444
 
 .PHONY: all run stop test clean check log browse \
         publish-service publish-policy publish \
+        publish-only publish-deployment-policy \
         add-secrets remove-secrets \
         agent-run agent-stop deploy-check
 
@@ -150,6 +151,13 @@ publish-policy:
 
 publish: publish-service add-secrets publish-policy
 	@echo "ContextForge service and policies published."
+
+# Aliases expected by the Open Horizon examples exchangePublish.sh script,
+# used by the "bring your own blessed samples" publishing workflow.
+# https://github.com/open-horizon/examples/blob/master/tools/exchangePublish.sh
+publish-only: publish-service
+
+publish-deployment-policy: publish-policy
 
 agent-run:
 	hzn register --policy node.policy.json
