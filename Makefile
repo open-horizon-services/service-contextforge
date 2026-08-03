@@ -1,176 +1,152 @@
-##############################################################################
-# service-contextforge — Open Horizon service for ContextForge MCP Gateway
-##############################################################################
+# ContextForge MCP Server - Model Context Protocol server for AI context management
 
-DOCKER_IMAGE_BASE   ?= ghcr.io/ibm/mcp-context-forge
-DOCKER_IMAGE_VERSION ?= latest
-SERVICE_NAME        ?= contextforge
-SERVICE_VERSION     ?= 1.0.0
-ARCH                ?= amd64
-DOCKER_VOLUME_NAME  ?= contextforge-data
+DOCKER_HUB_ID ?= ibmosquito
+MATCH ?= "ContextForge"
+TIME_OUT ?= 30
 
-# Runtime configuration
-BASIC_AUTH_USER           ?= admin
-BASIC_AUTH_PASSWORD       ?= changeme
-JWT_SECRET_KEY            ?= change-me-in-production
-AUTH_ENCRYPTION_SECRET    ?= change-me-in-production
-LOG_LEVEL                 ?= WARNING
-MCPGATEWAY_UI_ENABLED     ?= true
-MCPGATEWAY_ADMIN_API_ENABLED ?= true
-HTTP_SERVER               ?= gunicorn
-CSRF_ENABLED              ?= true
+# The Open Horizon Exchange's organization ID namespace where you will be publishing files
+export HZN_ORG_ID ?= myorg
 
-PORT ?= 4444
+export SERVICE_NAME ?= service-contextforge
+PATTERN_NAME ?= pattern-contextforge
+DEPLOYMENT_POLICY_NAME ?= deployment-policy-contextforge
+NODE_POLICY_NAME ?= node-policy-contextforge
+export SERVICE_VERSION ?= 1.0.0
+export SERVICE_CONTAINER := $(DOCKER_HUB_ID)/$(SERVICE_NAME):$(SERVICE_VERSION)
+ARCH ?= amd64
 
-.PHONY: all run stop test clean check log browse \
-        publish-service publish-policy publish \
-        publish-only publish-deployment-policy \
-        add-secrets remove-secrets \
-        agent-run agent-stop deploy-check
+# Detect Operating System running Make
+OS := $(shell uname -s)
 
-all: run
+# Leave blank for open DockerHub containers
+# CONTAINER_CREDS:=-r "registry.wherever.com:myid:mypw"
+CONTAINER_CREDS ?=
 
-##############################################################################
-# Local development
-##############################################################################
+default: build run
 
-init:
-	docker volume create $(DOCKER_VOLUME_NAME)
+build:
+	docker build -t $(SERVICE_CONTAINER) .
 
-run: init
+dev: stop build
+	docker run -it -v `pwd`:/outside \
+          --name ${SERVICE_NAME} \
+          -p 8080:8080 \
+          $(SERVICE_CONTAINER) /bin/bash
+
+run: stop
 	docker run -d \
-	  --name $(SERVICE_NAME) \
-	  --restart unless-stopped \
-	  -p $(PORT):$(PORT) \
-	  -v $(DOCKER_VOLUME_NAME):/data \
-	  -e BASIC_AUTH_USER=$(BASIC_AUTH_USER) \
-	  -e BASIC_AUTH_PASSWORD=$(BASIC_AUTH_PASSWORD) \
-	  -e JWT_SECRET_KEY=$(JWT_SECRET_KEY) \
-	  -e AUTH_ENCRYPTION_SECRET=$(AUTH_ENCRYPTION_SECRET) \
-	  -e DATABASE_URL=sqlite:////data/mcp.db \
-	  -e HOST=0.0.0.0 \
-	  -e PORT=$(PORT) \
-	  -e LOG_LEVEL=$(LOG_LEVEL) \
-	  -e AUTH_REQUIRED=true \
-	  -e MCPGATEWAY_UI_ENABLED=$(MCPGATEWAY_UI_ENABLED) \
-	  -e MCPGATEWAY_ADMIN_API_ENABLED=$(MCPGATEWAY_ADMIN_API_ENABLED) \
-	  -e HTTP_SERVER=$(HTTP_SERVER) \
-	  -e CSRF_ENABLED=$(CSRF_ENABLED) \
-	  $(DOCKER_IMAGE_BASE):$(DOCKER_IMAGE_VERSION)
-	@echo "ContextForge running at http://localhost:$(PORT)"
-
-stop:
-	-docker rm -f $(SERVICE_NAME)
-
-clean: stop
-	-docker volume rm $(DOCKER_VOLUME_NAME)
-	-docker rmi $(DOCKER_IMAGE_BASE):$(DOCKER_IMAGE_VERSION) 2>/dev/null || true
-
-test:
-	@echo "Checking ContextForge health at http://localhost:$(PORT)/health ..."
-	@curl -sf http://localhost:$(PORT)/health && echo "  OK" || (echo "  FAILED" && exit 1)
-
-browse:
-	@if [ "$$(uname -s)" = "Darwin" ]; then \
-	  open http://localhost:$(PORT); \
-	else \
-	  xdg-open http://localhost:$(PORT) 2>/dev/null || echo "Visit http://localhost:$(PORT)"; \
-	fi
-
-##############################################################################
-# Secrets management
-##############################################################################
-
-add-secrets:
-	@echo "Adding secrets to Open Horizon vault..."
-	hzn secretsmanager secret add --secretKey=secret -d "$(JWT_SECRET_KEY)" \
-	  -o $(HZN_ORG_ID) $(SERVICE_NAME)_jwt_secret_key
-	hzn secretsmanager secret add --secretKey=secret -d "$(AUTH_ENCRYPTION_SECRET)" \
-	  -o $(HZN_ORG_ID) $(SERVICE_NAME)_auth_encryption_secret
-	hzn secretsmanager secret add --secretKey=secret -d "$(BASIC_AUTH_PASSWORD)" \
-	  -o $(HZN_ORG_ID) $(SERVICE_NAME)_basic_auth_password
-	@echo "Secrets registered."
-
-remove-secrets:
-	-hzn secretsmanager secret remove -o $(HZN_ORG_ID) $(SERVICE_NAME)_jwt_secret_key
-	-hzn secretsmanager secret remove -o $(HZN_ORG_ID) $(SERVICE_NAME)_auth_encryption_secret
-	-hzn secretsmanager secret remove -o $(HZN_ORG_ID) $(SERVICE_NAME)_basic_auth_password
-
-##############################################################################
-# Open Horizon — publish & deploy
-##############################################################################
+          --name ${SERVICE_NAME} \
+          --restart unless-stopped \
+          -p 8080:8080 \
+          $(SERVICE_CONTAINER)
 
 check:
-	@echo "=== Environment ==="
-	@echo "  DOCKER_IMAGE_BASE:          $(DOCKER_IMAGE_BASE)"
-	@echo "  DOCKER_IMAGE_VERSION:       $(DOCKER_IMAGE_VERSION)"
-	@echo "  SERVICE_NAME:               $(SERVICE_NAME)"
-	@echo "  SERVICE_VERSION:            $(SERVICE_VERSION)"
-	@echo "  ARCH:                       $(ARCH)"
-	@echo "  DOCKER_VOLUME_NAME:         $(DOCKER_VOLUME_NAME)"
-	@echo "  PORT:                       $(PORT)"
-	@echo "  BASIC_AUTH_USER:            $(BASIC_AUTH_USER)"
-	@echo "  LOG_LEVEL:                  $(LOG_LEVEL)"
-	@echo "  MCPGATEWAY_UI_ENABLED:      $(MCPGATEWAY_UI_ENABLED)"
-	@echo "  MCPGATEWAY_ADMIN_API_ENABLED: $(MCPGATEWAY_ADMIN_API_ENABLED)"
-	@echo "  HTTP_SERVER:                $(HTTP_SERVER)"
-	@echo "  HZN_ORG_ID:                 $(HZN_ORG_ID)"
-	@echo "  HZN_EXCHANGE_URL:           $(HZN_EXCHANGE_URL)"
+	@echo "=================="
+	@echo "SERVICE DEFINITION"
+	@echo "=================="
+	@cat service.json | envsubst
 	@echo ""
-	@echo "=== service.definition.json (substituted) ==="
-	@cat service.definition.json \
-	  | sed 's/\$$SERVICE_NAME/$(SERVICE_NAME)/g' \
-	  | sed 's/\$$SERVICE_VERSION/$(SERVICE_VERSION)/g' \
-	  | sed 's/\$$ARCH/$(ARCH)/g' \
-	  | sed 's/\$$HZN_ORG_ID/$(HZN_ORG_ID)/g' \
-	  | sed 's|\$$DOCKER_IMAGE_BASE|$(DOCKER_IMAGE_BASE)|g' \
-	  | sed 's/\$$DOCKER_IMAGE_VERSION/$(DOCKER_IMAGE_VERSION)/g' \
-	  | sed 's/\$$DOCKER_VOLUME_NAME/$(DOCKER_VOLUME_NAME)/g'
 
+test:
+	@echo "=================="
+	@echo "Testing $(SERVICE_NAME)..."
+	@echo "=================="
+	@curl -sS http://127.0.0.1:8080
+	@echo ""
+	@echo "Testing health endpoint..."
+	@curl -sS http://127.0.0.1:8080/health
+	@echo ""
+
+push:
+	docker push $(SERVICE_CONTAINER)
+
+publish: publish-service publish-service-policy publish-deployment-policy
+
+# target to test BYO blessed samples
+publish-only: publish-service publish-service-policy publish-deployment-policy
+
+remove: remove-deployment-policy remove-service-policy remove-service
+	
 publish-service:
-	docker pull $(DOCKER_IMAGE_BASE):$(DOCKER_IMAGE_VERSION)
+	@echo "=================="
+	@echo "PUBLISHING SERVICE"
+	@echo "=================="
+	@hzn exchange service publish -O $(CONTAINER_CREDS) --json-file=service.json --pull-image
+	@echo ""
+
+remove-service:
+	@echo "=================="
+	@echo "REMOVING SERVICE"
+	@echo "=================="
+	@hzn exchange service remove -f $(HZN_ORG_ID)/$(SERVICE_NAME)_$(SERVICE_VERSION)_$(ARCH)
+	@echo ""
+
+publish-service-policy:
+	@echo "========================="
+	@echo "PUBLISHING SERVICE POLICY"
+	@echo "========================="
+	@hzn exchange service addpolicy -f service.policy.json $(HZN_ORG_ID)/$(SERVICE_NAME)_$(SERVICE_VERSION)_$(ARCH)
+	@echo ""
+
+remove-service-policy:
+	@echo "======================="
+	@echo "REMOVING SERVICE POLICY"
+	@echo "======================="
+	@hzn exchange service removepolicy -f $(HZN_ORG_ID)/$(SERVICE_NAME)_$(SERVICE_VERSION)_$(ARCH)
+	@echo ""
+
+publish-pattern:
 	@ARCH=$(ARCH) \
-	 SERVICE_NAME=$(SERVICE_NAME) \
-	 SERVICE_VERSION=$(SERVICE_VERSION) \
-	 DOCKER_IMAGE_BASE=$(DOCKER_IMAGE_BASE) \
-	 DOCKER_IMAGE_VERSION=$(DOCKER_IMAGE_VERSION) \
-	 DOCKER_VOLUME_NAME=$(DOCKER_VOLUME_NAME) \
-	 hzn exchange service publish -f service.definition.json -I
+        SERVICE_NAME="$(SERVICE_NAME)" \
+        SERVICE_VERSION="$(SERVICE_VERSION)"\
+        PATTERN_NAME="$(PATTERN_NAME)" \
+	hzn exchange pattern publish -f pattern.json
 
-publish-policy:
-	@SERVICE_NAME=$(SERVICE_NAME) \
-	 SERVICE_VERSION=$(SERVICE_VERSION) \
-	 BASIC_AUTH_USER=$(BASIC_AUTH_USER) \
-	 LOG_LEVEL=$(LOG_LEVEL) \
-	 MCPGATEWAY_UI_ENABLED=$(MCPGATEWAY_UI_ENABLED) \
-	 MCPGATEWAY_ADMIN_API_ENABLED=$(MCPGATEWAY_ADMIN_API_ENABLED) \
-	 HTTP_SERVER=$(HTTP_SERVER) \
-	 CSRF_ENABLED=$(CSRF_ENABLED) \
-	 hzn exchange deployment addpolicy -f deployment.policy.json \
-	   $(HZN_ORG_ID)/policy-$(SERVICE_NAME)_$(SERVICE_VERSION)
+publish-deployment-policy:
+	@echo "============================"
+	@echo "PUBLISHING DEPLOYMENT POLICY"
+	@echo "============================"
+	@hzn exchange deployment addpolicy -f deployment.policy.json $(HZN_ORG_ID)/policy-$(SERVICE_NAME)_$(SERVICE_VERSION)
+	@echo ""
 
-publish: publish-service add-secrets publish-policy
-	@echo "ContextForge service and policies published."
+remove-deployment-policy:
+	@echo "=========================="
+	@echo "REMOVING DEPLOYMENT POLICY"
+	@echo "=========================="
+	@hzn exchange deployment removepolicy -f $(HZN_ORG_ID)/policy-$(SERVICE_NAME)_$(SERVICE_VERSION)
+	@echo ""
 
-# Aliases expected by the Open Horizon examples exchangePublish.sh script,
-# used by the "bring your own blessed samples" publishing workflow.
-# https://github.com/open-horizon/examples/blob/master/tools/exchangePublish.sh
-publish-only: publish-service
+stop:
+	@docker rm -f ${SERVICE_NAME} >/dev/null 2>&1 || :
 
-publish-deployment-policy: publish-policy
+clean:
+	@docker rmi -f $(SERVICE_CONTAINER) >/dev/null 2>&1 || :
 
 agent-run:
-	hzn register --policy node.policy.json
+	@echo "================"
+	@echo "REGISTERING NODE"
+	@echo "================"
+	@hzn register --policy=node.policy.json
+	@watch hzn agreement list
 
+agent-run-pattern:
+	@hzn register --pattern "${HZN_ORG_ID}/$(PATTERN_NAME)"
+	
 agent-stop:
-	hzn unregister -f
+	@hzn unregister -f
 
 deploy-check:
-	hzn deploycheck all -b $(HZN_ORG_ID)/policy-$(SERVICE_NAME)_$(SERVICE_VERSION)
+	@hzn deploycheck all -t device -B deployment.policy.json --service=service.json --service-pol=service.policy.json --node-pol=node.policy.json
 
 log:
-	@echo "=== Event log ==="
-	hzn eventlog list
+	@echo "========="
+	@echo "EVENT LOG"
+	@echo "========="
+	@hzn eventlog list
 	@echo ""
-	@echo "=== Service log ==="
-	hzn service log -f $(SERVICE_NAME)
+	@echo "==========="
+	@echo "SERVICE LOG"
+	@echo "==========="
+	@hzn service log -f $(SERVICE_NAME)
+
+.PHONY: default build dev run test check push publish publish-only remove publish-service remove-service publish-service-policy remove-service-policy publish-pattern publish-deployment-policy remove-deployment-policy stop clean agent-run agent-run-pattern agent-stop deploy-check log
