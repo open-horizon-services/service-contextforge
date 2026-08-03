@@ -1,0 +1,111 @@
+{
+  "org": "$HZN_ORG_ID",
+  "label": "$SERVICE_NAME for $ARCH",
+  "description": "ContextForge MCP/A2A Gateway - enterprise-ready Model Context Protocol gateway",
+  "documentation": "https://ibm.github.io/mcp-context-forge/",
+  "url": "$SERVICE_NAME",
+  "version": "$SERVICE_VERSION",
+  "arch": "$ARCH",
+  "public": true,
+  "sharable": "singleton",
+  "requiredServices": [],
+  "userInput": [
+    {
+      "name": "BASIC_AUTH_USER",
+      "label": "Admin username for the web UI and API",
+      "type": "string",
+      "defaultValue": "admin"
+    },
+    {
+      "name": "HOST",
+      "label": "Bind address inside container",
+      "type": "string",
+      "defaultValue": "0.0.0.0"
+    },
+    {
+      "name": "PORT",
+      "label": "Port the gateway listens on",
+      "type": "string",
+      "defaultValue": "4444"
+    },
+    {
+      "name": "DATABASE_URL",
+      "label": "SQLAlchemy database URL",
+      "type": "string",
+      "defaultValue": "sqlite:////data/mcp.db"
+    },
+    {
+      "name": "LOG_LEVEL",
+      "label": "Logging verbosity (DEBUG, INFO, WARNING, ERROR)",
+      "type": "string",
+      "defaultValue": "WARNING"
+    },
+    {
+      "name": "AUTH_REQUIRED",
+      "label": "Require authentication on all endpoints",
+      "type": "string",
+      "defaultValue": "true"
+    },
+    {
+      "name": "MCPGATEWAY_UI_ENABLED",
+      "label": "Enable the web admin UI",
+      "type": "string",
+      "defaultValue": "true"
+    },
+    {
+      "name": "MCPGATEWAY_ADMIN_API_ENABLED",
+      "label": "Enable the admin REST API",
+      "type": "string",
+      "defaultValue": "true"
+    },
+    {
+      "name": "HTTP_SERVER",
+      "label": "HTTP server backend (gunicorn or granian)",
+      "type": "string",
+      "defaultValue": "gunicorn"
+    },
+    {
+      "name": "CSRF_ENABLED",
+      "label": "Enable CSRF protection",
+      "type": "string",
+      "defaultValue": "true"
+    }
+  ],
+  "secrets": {
+    "BASIC_AUTH_PASSWORD": {
+      "description": "Password for the admin user account"
+    },
+    "JWT_SECRET_KEY": {
+      "description": "Secret key used to sign and verify JWT tokens"
+    },
+    "AUTH_ENCRYPTION_SECRET": {
+      "description": "Salt/secret for encrypting stored credentials"
+    }
+  },
+  "deployment": {
+    "services": {
+      "$SERVICE_NAME": {
+        "image": "$DOCKER_IMAGE_BASE:$DOCKER_IMAGE_VERSION",
+        "privileged": false,
+        "ports": [
+          { "HostIP": "0.0.0.0", "HostPort": "4444:4444/tcp" }
+        ],
+        "binds": [
+          "$DOCKER_VOLUME_NAME:/data"
+        ],
+        "environment": [
+          "BASIC_AUTH_USER=$BASIC_AUTH_USER",
+          "HOST=$HOST",
+          "PORT=$PORT",
+          "DATABASE_URL=$DATABASE_URL",
+          "LOG_LEVEL=$LOG_LEVEL",
+          "AUTH_REQUIRED=$AUTH_REQUIRED",
+          "MCPGATEWAY_UI_ENABLED=$MCPGATEWAY_UI_ENABLED",
+          "MCPGATEWAY_ADMIN_API_ENABLED=$MCPGATEWAY_ADMIN_API_ENABLED",
+          "HTTP_SERVER=$HTTP_SERVER",
+          "CSRF_ENABLED=$CSRF_ENABLED"
+        ]
+      }
+    }
+  }
+}
