@@ -1,16 +1,19 @@
-FROM python:3.11-slim
+# Dockerfile template for Open Horizon services
+# Replace with your preferred base image and dependencies
 
-# Update pip to use latest version
-RUN pip3 install --upgrade pip
+FROM alpine:latest
 
-# Install MCP SDK and required dependencies
-RUN pip3 install mcp anthropic-mcp flask requests
+# Install any required packages
+# RUN apk add --no-cache <package-name>
 
-# Dev tools (can be removed for production)
-# RUN apt-get -y update && apt-get -y install vim curl jq
+# Copy your application files
+# COPY ./your-app /app
 
-# Copy in the source file
-COPY ./contextforge-server.py /
+# Set working directory
+WORKDIR /app
 
-WORKDIR /
-CMD python3 contextforge-server.py
+# Expose any required ports
+# EXPOSE 8080
+
+# Define the command to run your service
+CMD ["echo", "Replace this with your service command"]

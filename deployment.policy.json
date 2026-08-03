@@ -1,28 +1,24 @@
 {
-    "label": "$SERVICE_NAME Deployment Policy",      
-    "description": "Policy to auto deploy $SERVICE_NAME - ContextForge MCP Server",
-    "service": {       
+    "label": "$SERVICE_NAME Deployment Policy",
+    "description": "Policy to auto deploy $SERVICE_NAME",
+    "service": {
       "name": "$SERVICE_NAME",
-      "org": "$HZN_ORG_ID",    
-      "arch": "*",    
-      "serviceVersions": [ 
+      "org": "$HZN_ORG_ID",
+      "arch": "*",
+      "serviceVersions": [
         {
           "version": "$SERVICE_VERSION",
-          "priority":{}
+          "priority": {}
         }
       ]
     },
     "properties": [
-      {
-        "name": "service_type",
-        "value": "mcp_server"
-      }
     ],
-    "constraints": [ 
-         "openhorizon.allowPrivileged == false"
-    ], 
-    "userInput": [ 
-      {            
+    "constraints": [
+      "purpose == network-edge"
+    ],
+    "userInput": [
+      {
         "serviceOrgid": "$HZN_ORG_ID",
         "serviceUrl": "$SERVICE_NAME",
         "serviceVersionRange": "[0.0.0,INFINITY)",
