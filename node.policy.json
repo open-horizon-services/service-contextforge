@@ -1,0 +1,6 @@
+{
+  "properties": [
+    { "name": "purpose", "value": "mcp-gateway" }
+  ],
+  "constraints": []
+}
