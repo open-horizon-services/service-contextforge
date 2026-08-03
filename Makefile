@@ -49,7 +49,6 @@ check:
 	@cat service.json | envsubst
 	@echo ""
 
-# Test the service (customize this for your service)
 test:
 	@echo "=================="
 	@echo "Testing $(SERVICE_NAME)..."
@@ -67,6 +66,22 @@ publish: publish-service publish-service-policy publish-deployment-policy
 remove: remove-deployment-policy remove-service-policy remove-service
 
 # Publish service definition
+	@curl -sS http://127.0.0.1:8080
+	@echo ""
+	@echo "Testing health endpoint..."
+	@curl -sS http://127.0.0.1:8080/health
+	@echo ""
+
+push:
+	docker push $(SERVICE_CONTAINER)
+
+publish: publish-service publish-service-policy publish-deployment-policy
+
+# target to test BYO blessed samples
+publish-only: publish-service publish-service-policy publish-deployment-policy
+
+remove: remove-deployment-policy remove-service-policy remove-service
+	
 publish-service:
 	@echo "=================="
 	@echo "PUBLISHING SERVICE"
@@ -74,7 +89,6 @@ publish-service:
 	@hzn exchange service publish -O $(CONTAINER_CREDS) --json-file=service.json --pull-image
 	@echo ""
 
-# Remove service from exchange
 remove-service:
 	@echo "=================="
 	@echo "REMOVING SERVICE"
@@ -82,7 +96,6 @@ remove-service:
 	@hzn exchange service remove -f $(HZN_ORG_ID)/$(SERVICE_NAME)_$(SERVICE_VERSION)_$(ARCH)
 	@echo ""
 
-# Publish service policy
 publish-service-policy:
 	@echo "========================="
 	@echo "PUBLISHING SERVICE POLICY"
@@ -90,7 +103,6 @@ publish-service-policy:
 	@hzn exchange service addpolicy -f service.policy.json $(HZN_ORG_ID)/$(SERVICE_NAME)_$(SERVICE_VERSION)_$(ARCH)
 	@echo ""
 
-# Remove service policy
 remove-service-policy:
 	@echo "======================="
 	@echo "REMOVING SERVICE POLICY"
@@ -98,15 +110,13 @@ remove-service-policy:
 	@hzn exchange service removepolicy -f $(HZN_ORG_ID)/$(SERVICE_NAME)_$(SERVICE_VERSION)_$(ARCH)
 	@echo ""
 
-# Publish pattern (optional - for pattern-based deployment)
 publish-pattern:
 	@ARCH=$(ARCH) \
-		SERVICE_NAME="$(SERVICE_NAME)" \
-		SERVICE_VERSION="$(SERVICE_VERSION)" \
-		PATTERN_NAME="$(PATTERN_NAME)" \
-		hzn exchange pattern publish -f pattern.json
+        SERVICE_NAME="$(SERVICE_NAME)" \
+        SERVICE_VERSION="$(SERVICE_VERSION)"\
+        PATTERN_NAME="$(PATTERN_NAME)" \
+	hzn exchange pattern publish -f pattern.json
 
-# Publish deployment policy
 publish-deployment-policy:
 	@echo "============================"
 	@echo "PUBLISHING DEPLOYMENT POLICY"
@@ -114,7 +124,6 @@ publish-deployment-policy:
 	@hzn exchange deployment addpolicy -f deployment.policy.json $(HZN_ORG_ID)/policy-$(SERVICE_NAME)_$(SERVICE_VERSION)
 	@echo ""
 
-# Remove deployment policy
 remove-deployment-policy:
 	@echo "=========================="
 	@echo "REMOVING DEPLOYMENT POLICY"
@@ -135,6 +144,12 @@ distclean: clean
 	@docker system prune -f
 
 # Register node with policy
+stop:
+	@docker rm -f ${SERVICE_NAME} >/dev/null 2>&1 || :
+
+clean:
+	@docker rmi -f $(SERVICE_CONTAINER) >/dev/null 2>&1 || :
+
 agent-run:
 	@echo "================"
 	@echo "REGISTERING NODE"
@@ -155,6 +170,15 @@ deploy-check:
 	@hzn deploycheck all -t device -B deployment.policy.json --service=service.json --service-pol=service.policy.json --node-pol=node.policy.json
 
 # View logs
+agent-run-pattern:
+	@hzn register --pattern "${HZN_ORG_ID}/$(PATTERN_NAME)"
+	
+agent-stop:
+	@hzn unregister -f
+
+deploy-check:
+	@hzn deploycheck all -t device -B deployment.policy.json --service=service.json --service-pol=service.policy.json --node-pol=node.policy.json
+
 log:
 	@echo "========="
 	@echo "EVENT LOG"
