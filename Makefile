@@ -53,7 +53,15 @@ test:
 	@echo "=================="
 	@echo "Testing $(SERVICE_NAME)..."
 	@echo "=================="
-	@echo "Add your service-specific test commands here"
+	@curl -sS http://127.0.0.1:8080
+	@echo ""
+	@echo "Testing health endpoint..."
+	@curl -sS http://127.0.0.1:8080/health
+	@echo ""
+
+# Offline smoke tests (JSON validity, Makefile sanity, Flask endpoints if flask is installed)
+smoke-test:
+	@python3 -m pytest tests/test_smoke.py -q
 
 # Push container to registry
 push:
@@ -65,22 +73,8 @@ publish: publish-service publish-service-policy publish-deployment-policy
 # Remove service, service policy, and deployment policy
 remove: remove-deployment-policy remove-service-policy remove-service
 
-# Publish service definition
-	@curl -sS http://127.0.0.1:8080
-	@echo ""
-	@echo "Testing health endpoint..."
-	@curl -sS http://127.0.0.1:8080/health
-	@echo ""
-
-push:
-	docker push $(SERVICE_CONTAINER)
-
-publish: publish-service publish-service-policy publish-deployment-policy
-
 # target to test BYO blessed samples
 publish-only: publish-service publish-service-policy publish-deployment-policy
-
-remove: remove-deployment-policy remove-service-policy remove-service
 	
 publish-service:
 	@echo "=================="
@@ -144,12 +138,6 @@ distclean: clean
 	@docker system prune -f
 
 # Register node with policy
-stop:
-	@docker rm -f ${SERVICE_NAME} >/dev/null 2>&1 || :
-
-clean:
-	@docker rmi -f $(SERVICE_CONTAINER) >/dev/null 2>&1 || :
-
 agent-run:
 	@echo "================"
 	@echo "REGISTERING NODE"
@@ -170,15 +158,6 @@ deploy-check:
 	@hzn deploycheck all -t device -B deployment.policy.json --service=service.json --service-pol=service.policy.json --node-pol=node.policy.json
 
 # View logs
-agent-run-pattern:
-	@hzn register --pattern "${HZN_ORG_ID}/$(PATTERN_NAME)"
-	
-agent-stop:
-	@hzn unregister -f
-
-deploy-check:
-	@hzn deploycheck all -t device -B deployment.policy.json --service=service.json --service-pol=service.policy.json --node-pol=node.policy.json
-
 log:
 	@echo "========="
 	@echo "EVENT LOG"
@@ -190,4 +169,4 @@ log:
 	@echo "==========="
 	@hzn service log -f $(SERVICE_NAME)
 
-.PHONY: default build dev run check test push publish remove publish-service remove-service publish-service-policy remove-service-policy publish-pattern publish-deployment-policy remove-deployment-policy stop clean distclean agent-run agent-run-pattern agent-stop deploy-check log
+.PHONY: default build dev run check test smoke-test push publish publish-only remove publish-service remove-service publish-service-policy remove-service-policy publish-pattern publish-deployment-policy remove-deployment-policy stop clean distclean agent-run agent-run-pattern agent-stop deploy-check log
